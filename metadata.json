@@ -1,0 +1,6 @@
+{
+  "name": "Deccan Courtyard HMS",
+  "description": "All-in-one Hotel & Restaurant Management System with QR ordering, online store, live KOT kitchen display, GST thermal billing, inventory recipe deduction, room bookings, and delivery queue.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
