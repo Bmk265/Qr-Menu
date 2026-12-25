@@ -1,0 +1,78 @@
+name: Deploy to Firebase Hosting & Firestore Rules
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_and_deploy:
+    name: Build & Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies and build
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_RESTAURANT_ID: ${{ secrets.VITE_FIREBASE_RESTAURANT_ID }}
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci && npm run build
+          else
+            npm install && npm run build
+          fi
+
+      - name: Deploy Hosting and Firestore rules
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          if [ -z "$FIREBASE_PROJECT_ID" ]; then
+            echo "::error::Missing secret VITE_FIREBASE_PROJECT_ID."
+            exit 1
+          fi
+
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            CREDS_FILE="$RUNNER_TEMP/firebase-service-account.json"
+            printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$CREDS_FILE"
+            export GOOGLE_APPLICATION_CREDENTIALS="$CREDS_FILE"
+            npx --yes firebase-tools@latest deploy \
+              --only hosting,firestore:rules \
+              --project "$FIREBASE_PROJECT_ID" \
+              --non-interactive
+          elif [ -n "$FIREBASE_TOKEN" ]; then
+            npx --yes firebase-tools@latest deploy \
+              --only hosting,firestore:rules \
+              --project "$FIREBASE_PROJECT_ID" \
+              --token "$FIREBASE_TOKEN" \
+              --non-interactive
+          else
+            echo "::error::Add either FIREBASE_SERVICE_ACCOUNT (recommended) or FIREBASE_TOKEN in GitHub repository secrets."
+            exit 1
+          fi
+
+      - name: Clean up temporary credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-service-account.json"
