@@ -1,0 +1,104 @@
+rules_version = '2';
+
+// Production Security Rules for Deccan Courtyard HMS.
+// Deploy via Firebase Console -> Firestore Database -> Rules -> Publish
+// (or `firebase deploy --only firestore:rules`).
+//
+// Staff access requires a matching document at:
+//   restaurants/{restId}/staff/{request.auth.uid}
+// (with `active` omitted or `true`).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isStaff(restId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/restaurants/$(restId)/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/restaurants/$(restId)/staff/$(request.auth.uid)).data.get('active', true) == true;
+    }
+
+    function isActiveRestaurantOrUnset(restId) {
+      return !exists(/databases/$(database)/documents/restaurants/$(restId))
+        || get(/databases/$(database)/documents/restaurants/$(restId)).data.get('active', true) == true;
+    }
+
+    match /restaurants/{restId} {
+      // Public read on active restaurant metadata (settings, branding, open/closed)
+      allow read: if resource == null
+        || resource.data.get('active', true) == true
+        || isStaff(restId);
+      allow write: if isStaff(restId);
+
+      // Public menu & table catalog (read-only for guests; staff write)
+      match /categories/{categoryId} {
+        allow read: if isActiveRestaurantOrUnset(restId) || isStaff(restId);
+        allow write: if isStaff(restId);
+      }
+
+      match /menuItems/{itemId} {
+        allow read: if isActiveRestaurantOrUnset(restId) || isStaff(restId);
+        allow write: if isStaff(restId);
+      }
+
+      match /tables/{tableId} {
+        allow read: if isActiveRestaurantOrUnset(restId) || isStaff(restId);
+        allow write: if isStaff(restId);
+      }
+
+      // Orders: guests can create their own ('new') order and read only their own orders
+      match /orders/{orderId} {
+        allow read: if isStaff(restId)
+          || (isSignedIn() && resource.data.guestUid == request.auth.uid);
+        allow create: if isStaff(restId)
+          || (isSignedIn()
+              && request.resource.data.guestUid == request.auth.uid
+              && request.resource.data.status == 'new');
+        allow update, delete: if isStaff(restId);
+      }
+
+      // Service requests: guests can create their own unresolved request; staff manage all
+      match /serviceRequests/{requestId} {
+        allow read: if isStaff(restId);
+        allow create: if isStaff(restId)
+          || (isSignedIn()
+              && request.resource.data.guestUid == request.auth.uid
+              && request.resource.data.resolved == false);
+        allow update, delete: if isStaff(restId);
+      }
+
+      // Staff directory: a signed-in user may check their own staff doc; staff manage directory
+      match /staff/{staffId} {
+        allow read: if isStaff(restId)
+          || (isSignedIn() && request.auth.uid == staffId);
+        allow write: if isStaff(restId);
+      }
+
+      // Back-of-house & sensitive hospitality records: staff only
+      match /ingredients/{ingredientId} {
+        allow read, write: if isStaff(restId);
+      }
+
+      match /stockLogs/{logId} {
+        allow read, write: if isStaff(restId);
+      }
+
+      match /rooms/{roomId} {
+        allow read, write: if isStaff(restId);
+      }
+
+      match /bookings/{bookingId} {
+        allow read, write: if isStaff(restId);
+      }
+
+      match /bills/{billId} {
+        allow read, write: if isStaff(restId);
+      }
+
+      match /customers/{customerId} {
+        allow read, write: if isStaff(restId);
+      }
+    }
+  }
+}

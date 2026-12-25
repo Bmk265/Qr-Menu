@@ -9,6 +9,7 @@ import { KitchenDisplayView } from './components/kds/KitchenDisplayView';
 import { CounterQueueView } from './components/counter/CounterQueueView';
 import { DeliveryRiderView } from './components/rider/DeliveryRiderView';
 import { ToastStack } from './components/shared/ToastStack';
+import { StaffAuthGate } from './components/shared/StaffAuthGate';
 
 const AppShell: React.FC = () => {
   const { state, setActiveView, setGuestTarget, toggleOfflineMode, pendingSyncCount } = useAppStore();
@@ -42,15 +43,35 @@ const AppShell: React.FC = () => {
       case 'store':
         return <OnlineStoreView />;
       case 'panel':
-        return <ManagerPanelView />;
+        return (
+          <StaffAuthGate>
+            <ManagerPanelView />
+          </StaffAuthGate>
+        );
       case 'kds':
-        return <KitchenDisplayView />;
+        return (
+          <StaffAuthGate>
+            <KitchenDisplayView />
+          </StaffAuthGate>
+        );
       case 'counter':
-        return <CounterQueueView />;
+        return (
+          <StaffAuthGate>
+            <CounterQueueView />
+          </StaffAuthGate>
+        );
       case 'rider':
-        return <DeliveryRiderView />;
+        return (
+          <StaffAuthGate>
+            <DeliveryRiderView />
+          </StaffAuthGate>
+        );
       default:
-        return <ManagerPanelView />;
+        return (
+          <StaffAuthGate>
+            <ManagerPanelView />
+          </StaffAuthGate>
+        );
     }
   };
 

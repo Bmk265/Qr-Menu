@@ -76,6 +76,10 @@ export interface Dish {
   imageUrl: string;
   addons: DishAddon[];
   inStock: boolean;
+  /** Mirrored with `inStock` when persisted to Firestore `menuItems/{itemId}` */
+  isAvailable?: boolean;
+  /** Automatically mark dish unavailable when any linked ingredient hits <= 0 */
+  autoSoldOut?: boolean;
   isBestseller?: boolean;
   recipe: RecipeItem[];
 }
@@ -147,6 +151,8 @@ export interface Order {
   pendingSync?: boolean;
   inventoryDeducted?: boolean;
   externalRef?: string;
+  /** Firebase Auth UID of the guest or staff member who created the order */
+  guestUid?: string;
 }
 
 export interface RestaurantTable {
@@ -261,6 +267,8 @@ export interface ServiceRequest {
   targetLabel: string;
   createdAt: number;
   resolved: boolean;
+  /** Firebase Auth UID of the guest or staff member who created the request */
+  guestUid?: string;
 }
 
 export interface CustomerRecord {

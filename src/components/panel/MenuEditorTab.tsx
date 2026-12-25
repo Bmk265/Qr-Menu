@@ -31,6 +31,7 @@ export const MenuEditorTab: React.FC = () => {
   const [description, setDescription] = useState('');
   const [descriptionTe, setDescriptionTe] = useState('');
   const [isBestseller, setIsBestseller] = useState(false);
+  const [autoSoldOut, setAutoSoldOut] = useState(true);
   const [addons, setAddons] = useState<DishAddon[]>([]);
   const [recipe, setRecipe] = useState<RecipeItem[]>([]);
 
@@ -55,6 +56,7 @@ export const MenuEditorTab: React.FC = () => {
       setDescription(dish.description);
       setDescriptionTe(dish.descriptionTe);
       setIsBestseller(Boolean(dish.isBestseller));
+      setAutoSoldOut(dish.autoSoldOut ?? true);
       setAddons(dish.addons);
       setRecipe(dish.recipe);
     } else {
@@ -70,6 +72,7 @@ export const MenuEditorTab: React.FC = () => {
       setDescription('');
       setDescriptionTe('');
       setIsBestseller(false);
+      setAutoSoldOut(true);
       setAddons([]);
       setRecipe([]);
     }
@@ -97,6 +100,8 @@ export const MenuEditorTab: React.FC = () => {
       imageUrl: imageUrl.trim() || IMG_BIRYANI,
       addons: addons.filter((a) => a.name.trim()),
       inStock: editingDish ? editingDish.inStock : true,
+      isAvailable: editingDish ? editingDish.inStock : true,
+      autoSoldOut,
       isBestseller,
       recipe: recipe.filter((r) => r.ingredientId && r.qtyPerUnit > 0),
     });
@@ -383,6 +388,10 @@ export const MenuEditorTab: React.FC = () => {
             <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
               <input type="checkbox" checked={isBestseller} onChange={(e) => setIsBestseller(e.target.checked)} className="h-4 w-4 accent-[#EA580C]" />
               Mark as Bestseller
+            </label>
+            <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
+              <input type="checkbox" checked={autoSoldOut} onChange={(e) => setAutoSoldOut(e.target.checked)} className="h-4 w-4 accent-[#0F3D2E]" />
+              Auto Sold-Out at 0 Stock
             </label>
             <label className="inline-flex items-center gap-2 font-semibold">
               Spice Level:

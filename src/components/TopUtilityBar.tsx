@@ -8,6 +8,8 @@ import {
   Bike,
   Wifi,
   WifiOff,
+  LogOut,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { AppView } from '../store/types';
@@ -22,7 +24,16 @@ const VIEWS: { id: AppView; label: string; shortLabel: string; icon: React.Compo
 ];
 
 export const TopUtilityBar: React.FC = () => {
-  const { state, setActiveView, toggleOfflineMode, pendingSyncCount } = useAppStore();
+  const {
+    state,
+    firestore,
+    authState,
+    setActiveView,
+    toggleOfflineMode,
+    signOutStaff,
+    exitDemoMode,
+    pendingSyncCount,
+  } = useAppStore();
 
   return (
     <header className="sticky top-0 z-30 h-[52px] border-b border-zinc-200 bg-white/95 backdrop-blur-md px-3 sm:px-4 print-hide">
@@ -61,32 +72,58 @@ export const TopUtilityBar: React.FC = () => {
           })}
         </nav>
 
-        {/* Online / Offline Sync Control */}
-        <button
-          type="button"
-          onClick={toggleOfflineMode}
-          title={state.offlineMode ? 'Click to go back online and sync queued orders' : 'Click to simulate offline mode'}
-          className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-bold transition whitespace-nowrap ${
-            state.offlineMode
-              ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
-              : 'border-zinc-200 bg-zinc-50 text-emerald-800 hover:bg-zinc-100'
-          }`}
-        >
-          {state.offlineMode ? (
-            <>
-              <WifiOff className="h-3.5 w-3.5 text-amber-700" />
-              <span className="hidden sm:inline">Offline</span>
-              {pendingSyncCount > 0 && (
-                <span className="font-mono">({pendingSyncCount})</span>
-              )}
-            </>
-          ) : (
-            <>
-              <Wifi className="h-3.5 w-3.5 text-emerald-700" />
-              <span className="hidden sm:inline">Online</span>
-            </>
+        {/* Right Controls: Auth + Online / Offline Sync */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {firestore.enabled && !firestore.demoMode && authState.isStaffSignedIn && (
+            <button
+              type="button"
+              onClick={() => {
+                void signOutStaff();
+              }}
+              title={authState.email ? `Sign out (${authState.email})` : 'Sign out'}
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-[11px] font-bold text-zinc-700 hover:bg-zinc-100 transition whitespace-nowrap"
+            >
+              <LogOut className="h-3.5 w-3.5 text-zinc-500" />
+              <span className="hidden md:inline">Sign Out</span>
+            </button>
           )}
-        </button>
+          {firestore.enabled && firestore.demoMode && (
+            <button
+              type="button"
+              onClick={exitDemoMode}
+              title="Reconnect to live Firebase Firestore"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition whitespace-nowrap"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Live Sign-In</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={toggleOfflineMode}
+            title={state.offlineMode ? 'Click to go back online and sync queued orders' : 'Click to simulate offline mode'}
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-bold transition whitespace-nowrap ${
+              state.offlineMode
+                ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                : 'border-zinc-200 bg-zinc-50 text-emerald-800 hover:bg-zinc-100'
+            }`}
+          >
+            {state.offlineMode ? (
+              <>
+                <WifiOff className="h-3.5 w-3.5 text-amber-700" />
+                <span className="hidden sm:inline">Offline</span>
+                {pendingSyncCount > 0 && (
+                  <span className="font-mono">({pendingSyncCount})</span>
+                )}
+              </>
+            ) : (
+              <>
+                <Wifi className="h-3.5 w-3.5 text-emerald-700" />
+                <span className="hidden sm:inline">Online</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </header>
   );
